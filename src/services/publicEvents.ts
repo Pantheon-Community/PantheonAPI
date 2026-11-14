@@ -32,8 +32,8 @@ export const START_WINDOW_MS = 14_000;
 /** After authorising a start, the plugin has this long to report an outcome. */
 export const RESULT_LEASE_MS = 60_000;
 
-/** Completed rounds required between two paid events on the same server. */
-export const REQUIRED_GAP = 3;
+/** Completed normal rounds required between two paid events on the same server. */
+export const REQUIRED_GAP = 1;
 
 export interface BoundServer {
     id: PublicEventServerId;
