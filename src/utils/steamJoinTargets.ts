@@ -28,14 +28,21 @@ export function buildSteamJoinPage(target: SteamJoinTarget): string {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101827">
+    <meta name="theme-color" content="#050a14">
     <title>Join Pantheon via Steam</title>
     <style>
         :root {
             color-scheme: dark;
+            --bg: #050a14;
+            --panel: #0d1728;
+            --edge: #16233c;
+            --fg: #eef4fb;
+            --fg-dim: #a6b6cc;
+            --accent: #2969ff;
+            --accent-bright: #6ab8ff;
             font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: #101827;
-            color: #e8eef8;
+            background: var(--bg);
+            color: var(--fg);
         }
 
         * { box-sizing: border-box; }
@@ -45,63 +52,103 @@ export function buildSteamJoinPage(target: SteamJoinTarget): string {
             margin: 0;
             display: grid;
             place-items: center;
-            padding: 24px;
-            background: radial-gradient(ellipse at 50% 45%, #1a2b43 0%, #101827 68%);
+            padding: 24px 16px;
+            background:
+                radial-gradient(ellipse at 50% 42%, rgb(41 105 255 / 13%), transparent 48%),
+                linear-gradient(180deg, #080e1a 0%, var(--bg) 72%);
         }
 
         main {
             width: min(100%, 520px);
             padding: 30px;
-            border: 1px solid #34445b;
-            border-radius: 12px;
-            background: #1e293b;
-            box-shadow: 0 24px 70px rgb(0 0 0 / 28%);
+            border: 1px solid var(--edge);
+            border-top: 2px solid var(--accent);
+            background: linear-gradient(145deg, #101c30 0%, var(--panel) 62%);
+            box-shadow: 0 24px 70px rgb(0 0 0 / 38%), 0 0 45px rgb(41 105 255 / 8%);
+            clip-path: polygon(
+                18px 0,
+                100% 0,
+                100% calc(100% - 18px),
+                calc(100% - 18px) 100%,
+                0 100%,
+                0 18px
+            );
         }
 
         .eyebrow {
-            margin: 0 0 10px;
-            color: #38bdf8;
-            font-size: 12px;
+            margin: 0 0 18px;
+            color: var(--fg);
+            font-family: "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+            font-size: 13px;
             font-weight: 700;
-            letter-spacing: .12em;
+            letter-spacing: .16em;
             text-transform: uppercase;
         }
 
-        h1 { margin: 0 0 12px; font-size: 24px; }
-        p { color: #c4cfdf; line-height: 1.6; }
+        .eyebrow span { color: var(--accent-bright); }
+
+        h1 {
+            margin: 0 0 14px;
+            font-family: "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+            font-size: clamp(27px, 7vw, 36px);
+            font-weight: 700;
+            letter-spacing: .015em;
+            line-height: 1.15;
+        }
+
+        h1 span { color: var(--accent); }
+        p { color: var(--fg-dim); line-height: 1.65; }
 
         code {
             padding: 3px 7px;
-            border-radius: 5px;
-            background: #111827;
-            color: #7dd3fc;
+            border: 1px solid var(--edge);
+            background: #070d18;
+            color: var(--accent-bright);
+            font-size: .95em;
             white-space: nowrap;
         }
 
         .launch {
             display: inline-block;
-            margin: 8px 0;
-            padding: 12px 18px;
-            border-radius: 7px;
-            background: #22b8e6;
-            color: #071521;
+            margin: 10px 0 4px;
+            padding: 13px 23px;
+            background: var(--accent);
+            color: #fff;
+            font-family: "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
             font-weight: 700;
+            letter-spacing: .06em;
             text-decoration: none;
+            text-transform: uppercase;
+            transition: background .15s ease, transform .15s ease;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
         }
 
-        .launch:hover { background: #67d5f5; }
-        .hint { margin: 14px 0 0; font-size: 14px; }
+        .launch:hover {
+            background: var(--accent-bright);
+            color: var(--bg);
+            transform: translateY(-1px);
+        }
+
+        .hint {
+            margin: 16px 0 0;
+            padding-top: 14px;
+            border-top: 1px solid var(--edge);
+            font-size: 14px;
+        }
 
         @media (max-width: 480px) {
-            main { padding: 23px; }
-            h1 { font-size: 21px; }
+            main { padding: 25px 22px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .launch { transition: none; }
         }
     </style>
 </head>
 <body>
     <main>
-        <p class="eyebrow">Pantheon Community</p>
-        <h1>Join via Steam</h1>
+        <p class="eyebrow">Pantheon <span>Community</span></p>
+        <h1>Join via <span>Steam</span></h1>
         <p>Opening SCP: Secret Laboratory and connecting to <code>${address}</code>.</p>
         <p>If Steam does not open automatically, use the button below.</p>
         <a class="launch" href="${launchUrl}">Open Steam</a>
