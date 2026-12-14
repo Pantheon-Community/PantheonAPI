@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { buildSteamLaunchUrl, getSteamJoinTarget } from "@/utils/steamJoinTargets";
+import {
+    buildSteamJoinPage,
+    buildSteamLaunchUrl,
+    getSteamJoinTarget,
+} from "@/utils/steamJoinTargets";
 
 describe("Steam join targets", () => {
     test("maps each public server ID to its configured connection address", () => {
@@ -33,5 +37,19 @@ describe("Steam join targets", () => {
         expect(buildSteamLaunchUrl({ address: "103.193.80.51", port: 7777 })).toBe(
             "steam://run/700330//+connect%20103.193.80.51:7777",
         );
+    });
+
+    test("builds a self-contained Steam handoff page for the selected server", () => {
+        const page = buildSteamJoinPage({ address: "103.193.80.51", port: 7783 });
+
+        expect(page).toContain("<!doctype html>");
+        expect(page).toContain("<title>Join Pantheon via Steam</title>");
+        expect(page).toContain("<code>103.193.80.51:7783</code>");
+        expect(page).toContain('href="steam://run/700330//+connect%20103.193.80.51:7783"');
+        expect(page).toContain(
+            'window.location.href = "steam://run/700330//+connect%20103.193.80.51:7783"',
+        );
+        expect(page).toContain(">Open Steam</a>");
+        expect(page).toContain("Servers → Direct Connect");
     });
 });

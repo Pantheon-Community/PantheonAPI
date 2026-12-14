@@ -5,7 +5,7 @@ import { AuthScope } from "@/types/Express/AuthScope";
 import type { Endpoint } from "@/types/Express/Endpoint";
 import { EndpointFlags } from "@/types/Express/EndpointFlags";
 import { makeParams } from "@/utils/specUtils";
-import { buildSteamLaunchUrl, getSteamJoinTarget } from "@/utils/steamJoinTargets";
+import { buildSteamJoinPage, getSteamJoinTarget } from "@/utils/steamJoinTargets";
 
 const STEAM_SERVER_ID = {
     schema: {
@@ -25,15 +25,15 @@ export const getSteamJoin: Endpoint<void, string, { serverId: string }> = {
     method: "get",
     path: "/join/:serverId",
     auth: AuthScope.None,
-    description: "Redirects to Steam to launch SCP:SL and connect to a configured Pantheon server.",
-    returns: "Redirects to the Steam client with the selected SCP:SL server connection argument.",
+    description: "Displays a Pantheon Steam handoff page for a configured SCP:SL server.",
+    returns: "A self-contained page with the selected server address and Steam launch button.",
     source: import.meta.path,
-    flags: EndpointFlags.Redirect | EndpointFlags.May404,
+    flags: EndpointFlags.May404,
     requestBody: null,
     responseBody: null,
     pathParams: makeParams({ serverId: STEAM_SERVER_ID }),
     queryParams: null,
-    handleRequest({ req }) {
+    handleRequest({ req, res }) {
         const target = getSteamJoinTarget(req.params.serverId);
         if (!target) {
             throw new NotFoundError({
@@ -42,6 +42,7 @@ export const getSteamJoin: Endpoint<void, string, { serverId: string }> = {
             });
         }
 
-        return buildSteamLaunchUrl(target);
+        res.type("html");
+        return buildSteamJoinPage(target);
     },
 };
