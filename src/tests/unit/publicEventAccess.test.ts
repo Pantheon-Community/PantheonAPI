@@ -127,7 +127,7 @@ test.serial(
             await assert.rejects(requireEventAccess("verified-id"), ServiceUnavailableError);
             delete process.env["BOTS_SUPABASE_SERVICE_ROLE_KEY"];
             bots.fetchMock.mockImplementation(async () =>
-                Response.json([{ role: "donator", other_roles: [] }]),
+                Response.json([{ role: "d1bronze", other_roles: [] }]),
             );
             await requireEventAccess("verified-id");
             expect(bots.fetchMock.mock.calls.at(-1)?.[1]?.headers).toMatchObject({
