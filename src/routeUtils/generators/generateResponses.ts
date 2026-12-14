@@ -17,7 +17,12 @@ export function generateResponses(
 ): Pick<OAS.Operation, "responses" | "security"> {
     const { method, path, flags } = endpoint;
 
-    const mainResponseCode = flags !== undefined && has(flags, EndpointFlags.NoContent) ? 204 : 200;
+    const mainResponseCode =
+        flags !== undefined && has(flags, EndpointFlags.Redirect)
+            ? 302
+            : flags !== undefined && has(flags, EndpointFlags.NoContent)
+              ? 204
+              : 200;
 
     const responses: OAS.Responses = {
         [mainResponseCode]: generateMainResponse(endpoint),

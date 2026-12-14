@@ -41,6 +41,16 @@ function callEvery(this: ResponseFn[], res: Response, data: unknown): void {
 export function makeResultHandler(endpoint: AnyEndpoint): ResponseFn {
     const { flags, responseBody } = endpoint;
 
+    if (flags !== undefined && has(flags, EndpointFlags.Redirect)) {
+        return (res, data) => {
+            if (typeof data !== "string") {
+                throw new TypeError("Redirect endpoints must return a URL string.");
+            }
+
+            res.redirect(302, data);
+        };
+    }
+
     const output: ResponseFn[] = [];
 
     if (config.environment === "development" && responseBody !== null) {

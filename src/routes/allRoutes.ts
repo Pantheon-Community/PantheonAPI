@@ -13,6 +13,7 @@ import { getDiscordToSteam } from "./lookups/getDiscordToSteam";
 import { getSteamDirect } from "./lookups/getSteamDirect";
 import { getSteamToDiscord } from "./lookups/getSteamToDiscord";
 import { getIp } from "./miscellaneous/getIp";
+import { getSteamJoin } from "./miscellaneous/getSteamJoin";
 import { getPluginTokens } from "./plugins/getPluginTokens";
 import { deletePluginToken } from "./plugins/id/deletePluginToken";
 import { patchPluginToken } from "./plugins/id/patchPluginToken";
@@ -77,6 +78,7 @@ export const allRoutes: AnyEndpoint[] = [
     getSteamToDiscord,
     // miscellaneous
     getIp,
+    getSteamJoin,
     // plugins/id
     deletePluginToken,
     patchPluginToken,

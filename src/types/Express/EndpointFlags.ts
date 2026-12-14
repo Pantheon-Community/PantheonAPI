@@ -23,4 +23,7 @@ export enum EndpointFlags {
 
     /** A required trusted datasource may be unavailable. */
     May503 = 1 << 4,
+
+    /** This endpoint returns an HTTP redirect. */
+    Redirect = 1 << 5,
 }
