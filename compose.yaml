@@ -32,6 +32,17 @@ services:
         mem_limit: ${HARD_MEMORY_LIMIT}
         mem_reservation: ${SOFT_MEMORY_LIMIT}
 
+        healthcheck:
+            test:
+                - CMD
+                - bun
+                - -e
+                - "const port = (process.env.API_PORT ?? '5000').split(':').at(-1); fetch('http://127.0.0.1:' + port + '/').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+
         ports:
             - ${API_PORT}
 
