@@ -1,6 +1,6 @@
 import { getDiscordUsername } from "@/services/getDiscordUsername";
 import { sentinel } from "@/services/sentinel";
-import { GeneralPermissions } from "@/shared/types/Permissions/GeneralPermissions";
+import { WHITELIST_ADMIN_PERMISSIONS } from "@/services/whitelistService";
 import {
     WHITELIST_CASE_ID,
     WHITELIST_CASE_STAFF,
@@ -26,7 +26,7 @@ export const postAdminWhitelistReopen: Endpoint<void, WhitelistCaseStaff, { id: 
         responseBody: WHITELIST_CASE_STAFF,
         pathParams: makeParams({ id: WHITELIST_CASE_ID }),
         queryParams: null,
-        permissions: { generalPermissions: GeneralPermissions.ManageWhitelist },
+        permissions: { generalPermissions: WHITELIST_ADMIN_PERMISSIONS },
         async handleRequest({ req, timer, session }) {
             const moderatorName = await getDiscordUsername(session.userId, timer);
 

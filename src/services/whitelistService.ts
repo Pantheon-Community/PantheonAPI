@@ -8,7 +8,11 @@ import type {
     WhitelistCaseStaff,
     WhitelistStartResponse,
 } from "@/shared/types/Whitelist";
+import { GeneralPermissions } from "@/shared/types/Permissions/GeneralPermissions";
 import type { SentinelClient } from "./sentinelClient";
+
+/** Same management-level permission the other admin endpoints (public events) use. */
+export const WHITELIST_ADMIN_PERMISSIONS = GeneralPermissions.EditEconomyRewards;
 
 function notFound(): NotFoundError {
     return new NotFoundError({

@@ -1,5 +1,5 @@
 import { sentinel } from "@/services/sentinel";
-import { GeneralPermissions } from "@/shared/types/Permissions/GeneralPermissions";
+import { WHITELIST_ADMIN_PERMISSIONS } from "@/services/whitelistService";
 import {
     WHITELIST_ADMIN_LIST_QUERY,
     WHITELIST_CASE_STAFF,
@@ -26,7 +26,7 @@ export const getAdminWhitelist: Endpoint<void, WhitelistCaseStaff[], void, White
         responseBody: makeArray(WHITELIST_CASE_STAFF),
         pathParams: null,
         queryParams: WHITELIST_ADMIN_LIST_QUERY,
-        permissions: { generalPermissions: GeneralPermissions.ManageWhitelist },
+        permissions: { generalPermissions: WHITELIST_ADMIN_PERMISSIONS },
         async handleRequest({ req }) {
             return await sentinel.list(req.query.status ?? "pending");
         },
