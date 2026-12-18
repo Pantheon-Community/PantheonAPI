@@ -175,8 +175,16 @@ export function mapSentinelError(status: number, body: unknown): Error {
 export function createSentinelClient(options: SentinelClientOptions): SentinelClient {
     const baseUrl = options.baseUrl.replace(/\/+$/, "");
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const configured = baseUrl.length > 0 && options.token.length > 0 && URL.canParse(baseUrl);
 
     async function request(method: "get" | "post", path: string, body?: unknown): Promise<unknown> {
+        if (!configured) {
+            throw new ServiceUnavailableError({
+                title: "Whitelist Service Unavailable",
+                description: "Whitelist service not configured.",
+            });
+        }
+
         const doFetch = options.fetch ?? fetch;
 
         let response: Response;

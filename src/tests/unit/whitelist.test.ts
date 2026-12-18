@@ -63,6 +63,21 @@ test("sentinel client sends auth headers and strips flag data from the user view
     expect(JSON.stringify(result)).not.toContain("secret");
 });
 
+test("an unconfigured client responds with 503 without calling out", async () => {
+    let called = false;
+    const client = createSentinelClient({
+        baseUrl: "",
+        token: "",
+        fetch: (() => {
+            called = true;
+            return Promise.resolve(Response.json({}));
+        }) as unknown as typeof fetch,
+    });
+
+    await expect(client.getUserCase(CASE)).rejects.toThrow(ServiceUnavailableError);
+    expect(called).toBe(false);
+});
+
 test("sentinel errors map to site errors", async () => {
     const status = (code: number): SentinelClient =>
         clientWith(() => Response.json({}, { status: code })).client;

@@ -79,10 +79,11 @@ export const config = {
 
     /** The Sentinel bot's HTTP API, which owns whitelist appeal cases. */
     sentinel: {
-        /** Base URL including the `/api` prefix, e.g. `http://host:8750/api`. */
-        url: readFromEnv("SENTINEL_URL", (url) => url.isRequired().isUrl()),
+        /** Base URL including the `/api` prefix, e.g. `http://host:8750/api`. Optional. */
+        url: readFromEnv("SENTINEL_URL", (url) => url.hasDefaultValueOf("")),
 
-        token: readFromEnv("SENTINEL_TOKEN", (token) => token.isRequired()),
+        /** Optional; the whitelist endpoints respond with 503 unless both values are set. */
+        token: readFromEnv("SENTINEL_TOKEN", (token) => token.hasDefaultValueOf("")),
     },
 
     db: {
