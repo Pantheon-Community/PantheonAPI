@@ -21,10 +21,7 @@ export const postWhitelistStart: Endpoint<WhitelistStartPayload, WhitelistStartR
         "Starts (or resumes) a whitelist appeal for one of the current user's Discord-linked Steam accounts.",
     returns: "The outcome of starting the appeal and, if applicable, the case to continue with.",
     source: import.meta.path,
-    flags:
-        EndpointFlags.MakesSecondaryRequests |
-        EndpointFlags.May404 |
-        EndpointFlags.May503,
+    flags: EndpointFlags.MakesSecondaryRequests | EndpointFlags.May404 | EndpointFlags.May503,
     requestBody: WHITELIST_START_PAYLOAD,
     responseBody: WHITELIST_START_RESPONSE,
     pathParams: null,

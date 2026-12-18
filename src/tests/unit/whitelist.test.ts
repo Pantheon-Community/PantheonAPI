@@ -67,9 +67,9 @@ test("sentinel errors map to site errors", async () => {
     const status = (code: number): SentinelClient =>
         clientWith(() => Response.json({}, { status: code })).client;
 
-    await expect(
-        status(409).reopen(CASE, { moderatorId: ME, moderatorName: "m" }),
-    ).rejects.toThrow(ConflictError);
+    await expect(status(409).reopen(CASE, { moderatorId: ME, moderatorName: "m" })).rejects.toThrow(
+        ConflictError,
+    );
     await expect(status(404).getUserCase(CASE)).rejects.toThrow(NotFoundError);
     await expect(status(500).getUserCase(CASE)).rejects.toThrow(ServiceUnavailableError);
     await expect(status(401).getUserCase(CASE)).rejects.toThrow(ServiceUnavailableError);
