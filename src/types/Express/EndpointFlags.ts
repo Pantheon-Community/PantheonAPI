@@ -26,4 +26,7 @@ export enum EndpointFlags {
 
     /** This endpoint returns an HTTP redirect. */
     Redirect = 1 << 5,
+
+    /** The request may conflict with the current state of a resource. */
+    May409 = 1 << 6,
 }
