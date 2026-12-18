@@ -19,7 +19,7 @@ bun install
 cp .env.example .env
 ```
 
-Now fill out the `.env` file with the correct values.
+Now fill out the `.env` file with the correct values. `SENTINEL_URL` and `SENTINEL_TOKEN` point the whitelist appeal endpoints at the Sentinel bot's HTTP API (e.g. `http://host:8750/api`), and are required.
 
 If you are using [Docker](https://www.docker.com/products/docker-desktop/) for hosting the PostgreSQL database (recommended), you can now start it up using the following command:
 

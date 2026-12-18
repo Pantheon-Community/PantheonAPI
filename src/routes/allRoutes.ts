@@ -56,6 +56,13 @@ import { postMePendingTransactions } from "./users/me/postMePendingTransactions"
 import { postMePublicEvents } from "./users/me/postMePublicEvents";
 import { putMeSteamUsersPrimary } from "./users/me/putMeSteamUsersPrimary";
 
+import { postWhitelistStart } from "./whitelist/postWhitelistStart";
+import { getWhitelistCase } from "./whitelist/id/getWhitelistCase";
+import { postWhitelistSubmit } from "./whitelist/id/postWhitelistSubmit";
+import { getAdminWhitelist } from "./admin/whitelist/getAdminWhitelist";
+import { postAdminWhitelistDecide } from "./admin/whitelist/id/postAdminWhitelistDecide";
+import { postAdminWhitelistReopen } from "./admin/whitelist/id/postAdminWhitelistReopen";
+
 export const allRoutes: AnyEndpoint[] = [
     // auth
     postLogin,
@@ -137,4 +144,12 @@ export const allRoutes: AnyEndpoint[] = [
     postMePendingTransactions,
     postMePublicEvents,
     putMeSteamUsersPrimary,
+    // whitelist
+    postWhitelistStart,
+    postWhitelistSubmit,
+    getWhitelistCase,
+    // admin/whitelist
+    getAdminWhitelist,
+    postAdminWhitelistDecide,
+    postAdminWhitelistReopen,
 ];

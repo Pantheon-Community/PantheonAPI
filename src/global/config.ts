@@ -77,6 +77,14 @@ export const config = {
         clientSecret: readFromEnv("DISCORD_CLIENT_SECRET", (secret) => secret.isRequired()),
     },
 
+    /** The Sentinel bot's HTTP API, which owns whitelist appeal cases. */
+    sentinel: {
+        /** Base URL including the `/api` prefix, e.g. `http://host:8750/api`. */
+        url: readFromEnv("SENTINEL_URL", (url) => url.isRequired().isUrl()),
+
+        token: readFromEnv("SENTINEL_TOKEN", (token) => token.isRequired()),
+    },
+
     db: {
         hostname: readFromEnv("DB_HOST", (host) => host.isRequired()),
 

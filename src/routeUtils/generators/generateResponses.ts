@@ -1,4 +1,5 @@
 import { BAD_REQUEST_ERROR } from "@/errors/BadRequestError";
+import { CONFLICT_ERROR } from "@/errors/ConflictError";
 import { FORBIDDEN_ERROR } from "@/errors/ForbiddenError";
 import { INTERNAL_SERVER_ERROR } from "@/errors/InternalServerError";
 import { NOT_FOUND_ERROR } from "@/errors/NotFoundError";
@@ -63,6 +64,10 @@ export function generateResponses(
 
         if (has(flags, EndpointFlags.May404)) {
             responses[404] = NOT_FOUND_ERROR;
+        }
+
+        if (has(flags, EndpointFlags.May409)) {
+            responses[409] = CONFLICT_ERROR;
         }
 
         if (has(flags, EndpointFlags.May503)) {
