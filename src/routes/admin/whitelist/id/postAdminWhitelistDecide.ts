@@ -22,8 +22,7 @@ export const postAdminWhitelistDecide: Endpoint<
     method: "post",
     path: "/admin/whitelist/:id/decide",
     auth: AuthScope.Permission,
-    description:
-        "Accepts or denies a pending whitelist case. The moderator is the signed-in user.",
+    description: "Accepts or denies a pending whitelist case. The moderator is the signed-in user.",
     returns: "The decided whitelist case.",
     source: import.meta.path,
     tag: "whitelist",

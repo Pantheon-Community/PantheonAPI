@@ -176,11 +176,7 @@ export function createSentinelClient(options: SentinelClientOptions): SentinelCl
     const baseUrl = options.baseUrl.replace(/\/+$/, "");
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-    async function request(
-        method: "get" | "post",
-        path: string,
-        body?: unknown,
-    ): Promise<unknown> {
+    async function request(method: "get" | "post", path: string, body?: unknown): Promise<unknown> {
         const doFetch = options.fetch ?? fetch;
 
         let response: Response;
