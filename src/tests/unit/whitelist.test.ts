@@ -178,8 +178,8 @@ test("case mappers unwrap Sentinel's { case } envelope", () => {
         createdAt: "2026-01-01T00:00:00.000Z",
     };
 
-    expect(toUserCase({ case: inner }).id).toBe("abc");
+    expect(toUserCase({ case: inner }).id).toBe(CASE);
     expect(toUserCase({ case: inner })).not.toHaveProperty("flagScore");
     expect(toStaffCase({ case: inner }).flagScore).toBe(7);
-    expect(toStaffCase(inner).id).toBe("abc");
+    expect(toStaffCase(inner).id).toBe(CASE);
 });
