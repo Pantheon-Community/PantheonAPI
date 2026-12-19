@@ -240,10 +240,17 @@ export function createSentinelClient(options: SentinelClientOptions): SentinelCl
 
     return {
         async requiresWhitelist(steamId) {
-            const raw = await request("get", `/whitelist/status?steamId=${encodeURIComponent(steamId)}`);
+            const raw = await request(
+                "get",
+                `/whitelist/status?steamId=${encodeURIComponent(steamId)}`,
+            );
 
-            if (typeof raw !== "object" || raw === null || !("requiresWhitelist" in raw) ||
-                typeof raw.requiresWhitelist !== "boolean") {
+            if (
+                typeof raw !== "object" ||
+                raw === null ||
+                !("requiresWhitelist" in raw) ||
+                typeof raw.requiresWhitelist !== "boolean"
+            ) {
                 throw unavailable();
             }
 

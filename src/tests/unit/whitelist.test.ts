@@ -9,7 +9,12 @@ import {
     toUserCase,
     type SentinelClient,
 } from "@/services/sentinelClient";
-import { getCaseForViewer, hasWhitelistRequirement, startAppeal, submitAppeal } from "@/services/whitelistService";
+import {
+    getCaseForViewer,
+    hasWhitelistRequirement,
+    startAppeal,
+    submitAppeal,
+} from "@/services/whitelistService";
 import type { DiscordId } from "@/shared/types/Common";
 import type { SteamId64 } from "@/shared/types/SteamUser";
 import type { WhitelistCaseId } from "@/shared/types/Whitelist";
@@ -89,14 +94,18 @@ test("status checks all distinct linked accounts and validates Sentinel response
     );
     const first = "76561198000000001" as SteamId64;
     const second = "76561198000000002" as SteamId64;
-    expect(await hasWhitelistRequirement(client, [{ id: first }, { id: second }, { id: first }])).toBe(true);
+    expect(
+        await hasWhitelistRequirement(client, [{ id: first }, { id: second }, { id: first }]),
+    ).toBe(true);
     expect(calls.map((call) => call.url)).toEqual([
         `http://sentinel.invalid/api/whitelist/status?steamId=${first}`,
         `http://sentinel.invalid/api/whitelist/status?steamId=${second}`,
     ]);
     expect(await hasWhitelistRequirement(client, [])).toBe(false);
     const invalid = clientWith(() => Response.json({ requiresWhitelist: "true" })).client;
-    await expect(hasWhitelistRequirement(invalid, [{ id: first }])).rejects.toThrow(ServiceUnavailableError);
+    await expect(hasWhitelistRequirement(invalid, [{ id: first }])).rejects.toThrow(
+        ServiceUnavailableError,
+    );
 });
 
 test("sentinel errors map to site errors", async () => {
