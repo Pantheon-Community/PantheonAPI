@@ -37,7 +37,7 @@ export interface SentinelModerator {
     moderatorName: string;
 }
 
-export type SentinelListStatus = "pending" | "denied";
+export type SentinelListStatus = "pending" | "denied" | "accepted";
 
 export interface SentinelClient {
     start(input: SentinelStartInput): Promise<WhitelistStartResponse>;
