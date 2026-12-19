@@ -40,6 +40,7 @@ export interface SentinelModerator {
 export type SentinelListStatus = "pending" | "denied" | "accepted";
 
 export interface SentinelClient {
+    requiresWhitelist(steamId: SteamId64): Promise<boolean>;
     start(input: SentinelStartInput): Promise<WhitelistStartResponse>;
     submit(id: WhitelistCaseId, discordId: DiscordId, reason: string): Promise<WhitelistCase>;
     getUserCase(id: WhitelistCaseId): Promise<WhitelistCase>;
@@ -238,6 +239,17 @@ export function createSentinelClient(options: SentinelClientOptions): SentinelCl
     }
 
     return {
+        async requiresWhitelist(steamId) {
+            const raw = await request("get", `/whitelist/status?steamId=${encodeURIComponent(steamId)}`);
+
+            if (typeof raw !== "object" || raw === null || !("requiresWhitelist" in raw) ||
+                typeof raw.requiresWhitelist !== "boolean") {
+                throw unavailable();
+            }
+
+            return raw.requiresWhitelist;
+        },
+
         async start(input) {
             const raw = (await request("post", "/whitelist/start", input)) as Record<
                 string,

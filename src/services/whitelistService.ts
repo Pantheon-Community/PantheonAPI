@@ -21,6 +21,17 @@ function notFound(): NotFoundError {
     });
 }
 
+/** Check only Steam accounts obtained from the authenticated user's Discord connections. */
+export async function hasWhitelistRequirement(
+    client: SentinelClient,
+    connections: Pick<SteamUser, "id">[],
+): Promise<boolean> {
+    const ids = [...new Set(connections.map((connection) => connection.id))];
+    const statuses = await Promise.all(ids.map((id) => client.requiresWhitelist(id)));
+
+    return statuses.some(Boolean);
+}
+
 /**
  * Starts an appeal for one of the user's own Discord-linked Steam accounts.
  *

@@ -57,6 +57,7 @@ import { postMePublicEvents } from "./users/me/postMePublicEvents";
 import { putMeSteamUsersPrimary } from "./users/me/putMeSteamUsersPrimary";
 
 import { postWhitelistStart } from "./whitelist/postWhitelistStart";
+import { getWhitelistStatus } from "./whitelist/getWhitelistStatus";
 import { getWhitelistCase } from "./whitelist/id/getWhitelistCase";
 import { postWhitelistSubmit } from "./whitelist/id/postWhitelistSubmit";
 import { getAdminWhitelist } from "./admin/whitelist/getAdminWhitelist";
@@ -145,6 +146,7 @@ export const allRoutes: AnyEndpoint[] = [
     postMePublicEvents,
     putMeSteamUsersPrimary,
     // whitelist
+    getWhitelistStatus,
     postWhitelistStart,
     postWhitelistSubmit,
     getWhitelistCase,

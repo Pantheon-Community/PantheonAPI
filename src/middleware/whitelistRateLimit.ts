@@ -55,3 +55,5 @@ export function createRateLimiter(
 export const whitelistStartLimiter = createRateLimiter(5, 60_000);
 
 export const whitelistSubmitLimiter = createRateLimiter(3, 60_000);
+
+export const whitelistStatusLimiter = createRateLimiter(30, 60_000);
