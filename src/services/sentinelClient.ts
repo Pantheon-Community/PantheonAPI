@@ -92,7 +92,18 @@ function mapEvents(value: unknown): WhitelistCase["events"] {
  * Copies only the known user-facing fields, so flag information can never leak to an applicant
  * even if Sentinel were to include it.
  */
-export function toUserCase(raw: Record<string, unknown>): WhitelistCase {
+/** Sentinel's single-case endpoints wrap the case as `{ case: {...} }`; list items are bare. */
+function unwrapCase(raw: Record<string, unknown>): Record<string, unknown> {
+    const inner = raw["case"];
+
+    return typeof inner === "object" && inner !== null && !Array.isArray(inner)
+        ? (inner as Record<string, unknown>)
+        : raw;
+}
+
+export function toUserCase(input: Record<string, unknown>): WhitelistCase {
+    const raw = unwrapCase(input);
+
     return {
         id: str(raw["id"]) as WhitelistCaseId,
         status: str(raw["status"]) as WhitelistCase["status"],
@@ -109,7 +120,8 @@ export function toUserCase(raw: Record<string, unknown>): WhitelistCase {
     };
 }
 
-export function toStaffCase(raw: Record<string, unknown>): WhitelistCaseStaff {
+export function toStaffCase(input: Record<string, unknown>): WhitelistCaseStaff {
+    const raw = unwrapCase(input);
     const flagScore = Number(raw["flagScore"]);
 
     return {
