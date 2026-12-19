@@ -3,7 +3,12 @@ import { ConflictError } from "@/errors/ConflictError";
 import { NotFoundError } from "@/errors/NotFoundError";
 import { ServiceUnavailableError } from "@/errors/ServiceUnavailableError";
 import { createRateLimiter, TooManyRequestsError } from "@/middleware/whitelistRateLimit";
-import { createSentinelClient, type SentinelClient } from "@/services/sentinelClient";
+import {
+    createSentinelClient,
+    toStaffCase,
+    toUserCase,
+    type SentinelClient,
+} from "@/services/sentinelClient";
 import { getCaseForViewer, startAppeal, submitAppeal } from "@/services/whitelistService";
 import type { DiscordId } from "@/shared/types/Common";
 import type { SteamId64 } from "@/shared/types/SteamUser";
@@ -157,4 +162,24 @@ test("rate limiter blocks after the limit and resets after the window", () => {
 
     time = 1001;
     limiter.consume("a");
+});
+
+test("case mappers unwrap Sentinel's { case } envelope", () => {
+    const inner = {
+        id: "abc",
+        status: "pending",
+        discordId: "1",
+        discordName: "User",
+        steamId: "76561198000000000",
+        steamName: "Steam",
+        flagScore: 7,
+        flagReasons: ["x"],
+        events: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    expect(toUserCase({ case: inner }).id).toBe(CASE);
+    expect(toUserCase({ case: inner })).not.toHaveProperty("flagScore");
+    expect(toStaffCase({ case: inner }).flagScore).toBe(7);
+    expect(toStaffCase(inner).id).toBe(CASE);
 });
