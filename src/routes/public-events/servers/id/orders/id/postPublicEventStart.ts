@@ -1,3 +1,4 @@
+import type { PublicEventServerId } from "@/shared/types/PublicEvents";
 import { authorizeStart } from "@/services/publicEvents";
 import {
     EVENT_AUTHORIZED,
@@ -9,7 +10,7 @@ import { AuthScope } from "@/types/Express/AuthScope";
 import type { Endpoint } from "@/types/Express/Endpoint";
 import { makeParams } from "@/utils/specUtils";
 
-type Params = { serverId: "1" | "2"; orderId: number };
+type Params = { serverId: PublicEventServerId; orderId: number };
 
 export const postPublicEventStart: Endpoint<
     { instanceId: string; roundId: string; deliveryId: string },

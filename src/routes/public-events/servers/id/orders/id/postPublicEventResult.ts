@@ -1,3 +1,4 @@
+import type { PublicEventServerId } from "@/shared/types/PublicEvents";
 import { recordResult } from "@/services/publicEvents";
 import {
     EVENT_OK,
@@ -9,7 +10,7 @@ import { AuthScope } from "@/types/Express/AuthScope";
 import type { Endpoint } from "@/types/Express/Endpoint";
 import { makeParams } from "@/utils/specUtils";
 
-type Params = { serverId: "1" | "2"; orderId: number };
+type Params = { serverId: PublicEventServerId; orderId: number };
 
 export const postPublicEventResult: Endpoint<
     {

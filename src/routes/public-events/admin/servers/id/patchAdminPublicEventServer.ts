@@ -1,3 +1,4 @@
+import type { PublicEventServerId } from "@/shared/types/PublicEvents";
 import { updateAdminServer } from "@/services/publicEvents";
 import {
     EVENT_ADMIN_SERVER,
@@ -10,7 +11,7 @@ import type { Endpoint } from "@/types/Express/Endpoint";
 import { EndpointFlags } from "@/types/Express/EndpointFlags";
 import { makeParams } from "@/utils/specUtils";
 
-type Params = { serverId: "1" | "2" };
+type Params = { serverId: PublicEventServerId };
 
 export const patchAdminPublicEventServer: Endpoint<
     { enabled: boolean; pluginTokenId: number | null },

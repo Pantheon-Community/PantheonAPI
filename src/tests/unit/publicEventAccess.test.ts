@@ -186,7 +186,7 @@ test.serial(
             const input = {
                 buyerId: "verified-id",
                 eventId: 1,
-                serverId: "1",
+                serverId: "109403",
                 expectedPrice: 10,
                 requestId: crypto.randomUUID(),
             } as const;
@@ -200,7 +200,7 @@ test.serial(
                 queries.push(text);
                 if (text.startsWith("SELECT * FROM public_event_catalog"))
                     return [{ ...catalog, command, enabled: true }];
-                if (text.startsWith("SELECT id, enabled")) return [{ id: "1", enabled: true }];
+                if (text.startsWith("SELECT id, enabled")) return [{ id: "109403", enabled: true }];
                 if (text.startsWith("SELECT id, username"))
                     return [{ id: input.buyerId, username: "Test", steam_id: "steam" }];
                 if (text.startsWith("UPDATE steam_users")) return [{ balance: "90" }];

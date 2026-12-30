@@ -1,10 +1,11 @@
+import type { PublicEventServerId } from "@/shared/types/PublicEvents";
 import { heartbeatServer } from "@/services/publicEvents";
 import { EVENT_HEARTBEAT, EVENT_OK, EVENT_SERVER_ID } from "@/shared/types/PublicEvents";
 import { AuthScope } from "@/types/Express/AuthScope";
 import type { Endpoint } from "@/types/Express/Endpoint";
 import { makeParams } from "@/utils/specUtils";
 
-type Params = { serverId: "1" | "2" };
+type Params = { serverId: PublicEventServerId };
 
 export const postPublicEventHeartbeat: Endpoint<{ instanceId: string }, { ok: true }, Params> = {
     method: "post",

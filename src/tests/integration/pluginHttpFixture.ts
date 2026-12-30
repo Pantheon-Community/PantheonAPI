@@ -26,7 +26,7 @@ export async function runPluginHttpFixture(db: SQL, eventId: number, mode: strin
     const paid = await purchasePublicEvent({
         buyerId: "buyer",
         eventId,
-        serverId: "1",
+        serverId: "109403",
         expectedPrice: 10,
         requestId: crypto.randomUUID(),
     });
@@ -150,7 +150,7 @@ export async function runPluginHttpFixture(db: SQL, eventId: number, mode: strin
         );
         assert.equal(order?.cost, 10);
         assert.equal(
-            (await getPublicQueue({ page: 0, perPage: 100, serverId: "1" })).totalItemCount,
+            (await getPublicQueue({ page: 0, perPage: 100, serverId: "109403" })).totalItemCount,
             success ? 0 : 1,
         );
         const [steam] =
