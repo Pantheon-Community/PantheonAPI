@@ -110,10 +110,10 @@ function toNumber(value: unknown): number {
 }
 
 function assertServerId(value: string): PublicEventServerId {
-    if (value !== "1" && value !== "2") {
+    if (value !== "109403" && value !== "109404" && value !== "109405") {
         throw new NotFoundError({
             title: "Unknown Server",
-            description: "Only servers 1 and 2 accept purchased events.",
+            description: "Only servers 109403, 109404 and 109405 accept purchased events.",
         });
     }
     return value;

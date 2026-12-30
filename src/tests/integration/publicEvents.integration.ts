@@ -28,6 +28,7 @@ import {
     updateAdminServer,
     updateCatalogItem,
 } from "@/services/publicEvents";
+import type { PublicEventServerId } from "@/shared/types/PublicEvents";
 
 // This is deliberately not a *.test.ts file: ordinary bun test/check-all must
 // never connect to a database. Only this explicit, disposable URL is accepted.
@@ -51,7 +52,7 @@ const query = { page: 0, perPage: 100, serverId: null } as const;
 const bots = mockBotsRoles();
 
 async function purchase(
-    serverId: "1" | "2" = "1",
+    serverId: PublicEventServerId = "109403",
     buyerId = "buyer",
     requestId = crypto.randomUUID(),
 ): Promise<number> {
@@ -76,8 +77,8 @@ async function runCase(name: string, work: () => Promise<void>): Promise<void> {
         INSERT INTO plugin_tokens DEFAULT VALUES;
         INSERT INTO public_event_servers (id, name) VALUES ('1', 'Synthetic #1'), ('2', 'Synthetic #2');
     `);
-    await updateAdminServer("1", { enabled: true, pluginTokenId: 1 });
-    await updateAdminServer("2", { enabled: true, pluginTokenId: 2 });
+    await updateAdminServer("109403", { enabled: true, pluginTokenId: 1 });
+    await updateAdminServer("109404", { enabled: true, pluginTokenId: 2 });
     eventId = (
         await createCatalogItem({
             name: "Synthetic Event",
@@ -168,7 +169,7 @@ try {
         "queued cancellation migrates existing constraints, audits without refund, and preserves idempotency",
         async () => {
             const requestId = crypto.randomUUID();
-            const id = await purchase("1", "buyer", requestId);
+            const id = await purchase("109403", "buyer", requestId);
             const next = await purchase();
             await db`ALTER TABLE public_event_orders DROP CONSTRAINT public_event_orders_status_check`;
             await db`ALTER TABLE public_event_orders ADD CONSTRAINT public_event_orders_status_check CHECK(status IN ('queued','reserved','starting','uncertain','fulfilled'))`;
@@ -186,17 +187,17 @@ try {
                 [next],
             );
             assert.equal(
-                (await getPublicServers()).find((server) => server.id === "1")?.pendingCount,
+                (await getPublicServers()).find((server) => server.id === "109403")?.pendingCount,
                 1,
             );
             assert.equal(
-                (await getAdminServers()).find((server) => server.id === "1")?.pendingCount,
+                (await getAdminServers()).find((server) => server.id === "109403")?.pendingCount,
                 1,
             );
             const replay = await purchasePublicEvent({
                 buyerId: "buyer",
                 eventId,
-                serverId: "1",
+                serverId: "109403",
                 expectedPrice: 10,
                 requestId,
             });
@@ -207,7 +208,7 @@ try {
                 purchasePublicEvent({
                     buyerId: "buyer",
                     eventId,
-                    serverId: "2",
+                    serverId: "109404",
                     expectedPrice: 10,
                     requestId,
                 }),
@@ -219,8 +220,8 @@ try {
                 )[0].count,
                 1,
             );
-            await heartbeatServer("1", 1, instance);
-            const round = await reportRound("1", 1, instance, crypto.randomUUID(), "started");
+            await heartbeatServer("109403", 1, instance);
+            const round = await reportRound("109403", 1, instance, crypto.randomUUID(), "started");
             assert.equal(round.reservation?.orderId, next);
         },
     );
@@ -229,13 +230,13 @@ try {
         "cancelled orders ignore late un-authorized reports while authorized history blocks removal",
         async () => {
             const id = await purchase();
-            await heartbeatServer("1", 1, instance);
+            await heartbeatServer("109403", 1, instance);
             const roundId = crypto.randomUUID();
-            const reserved = await reportRound("1", 1, instance, roundId, "started");
+            const reserved = await reportRound("109403", 1, instance, roundId, "started");
             const deliveryId = reserved.reservation!.deliveryId;
             await assert.rejects(cancelOrder(id, "manager", "Reserved"));
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 id,
@@ -245,20 +246,20 @@ try {
                 "Not authorized",
             );
             await cancelOrder(id, "manager", "Safe removal");
-            await recordResult("1", 1, instance, id, roundId, deliveryId, "deferred", "Late");
-            await recordResult("1", 1, instance, id, roundId, deliveryId, "uncertain", "Late");
+            await recordResult("109403", 1, instance, id, roundId, deliveryId, "deferred", "Late");
+            await recordResult("109403", 1, instance, id, roundId, deliveryId, "uncertain", "Late");
             await assert.rejects(
-                recordResult("1", 1, instance, id, roundId, deliveryId, "started", "Unauthorized"),
+                recordResult("109403", 1, instance, id, roundId, deliveryId, "started", "Unauthorized"),
             );
             assert.equal((await getAdminOrders(query)).items[0]?.status, "cancelled");
             assert.equal((await getPublicQueue(query)).totalItemCount, 0);
 
             const authorizedId = await purchase();
             const authorizedRoundId = crypto.randomUUID();
-            const authorized = await reportRound("1", 1, instance, authorizedRoundId, "started");
+            const authorized = await reportRound("109403", 1, instance, authorizedRoundId, "started");
             const authorizedDeliveryId = authorized.reservation!.deliveryId;
             await authorizeStart(
-                "1",
+                "109403",
                 1,
                 instance,
                 authorizedId,
@@ -266,7 +267,7 @@ try {
                 authorizedDeliveryId,
             );
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 authorizedId,
@@ -279,7 +280,7 @@ try {
             await db`UPDATE public_event_orders SET delivery_id = NULL WHERE id = ${authorizedId}`;
             await assert.rejects(cancelOrder(authorizedId, "manager", "Unsafe removal"));
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 authorizedId,
@@ -321,7 +322,7 @@ try {
         await purchasePublicEvent({
             buyerId: "buyer",
             eventId,
-            serverId: "1",
+            serverId: "109403",
             expectedPrice: 1500,
             requestId: crypto.randomUUID(),
         });
@@ -369,7 +370,7 @@ try {
             await purchasePublicEvent({
                 buyerId: "buyer",
                 eventId,
-                serverId: "1",
+                serverId: "109403",
                 expectedPrice: 1800,
                 requestId: crypto.randomUUID(),
             });
@@ -415,7 +416,7 @@ try {
                 await purchasePublicEvent({
                     buyerId: "buyer",
                     eventId: entry.id,
-                    serverId: "1",
+                    serverId: "109403",
                     expectedPrice: entry.cost,
                     requestId: crypto.randomUUID(),
                 });
@@ -491,7 +492,7 @@ try {
             const input = {
                 buyerId: "buyer",
                 eventId,
-                serverId: "1",
+                serverId: "109403",
                 expectedPrice: 2800,
                 requestId: crypto.randomUUID(),
             } as const;
@@ -657,7 +658,7 @@ try {
                 purchasePublicEvent({
                     buyerId: "buyer",
                     eventId: placeholder.id,
-                    serverId: "1",
+                    serverId: "109403",
                     expectedPrice: 1234,
                     requestId: crypto.randomUUID(),
                 }),
@@ -676,7 +677,7 @@ try {
         async () => {
             const requestId = crypto.randomUUID();
             const ids = await Promise.all(
-                Array.from({ length: 24 }, () => purchase("1", "buyer", requestId)),
+                Array.from({ length: 24 }, () => purchase("109403", "buyer", requestId)),
             );
             assert.equal(new Set(ids).size, 1);
             assert.deepEqual(
@@ -685,8 +686,8 @@ try {
             );
             const conflictId = crypto.randomUUID();
             const conflicts = await Promise.allSettled([
-                purchase("1", "buyer", conflictId),
-                purchase("2", "buyer", conflictId),
+                purchase("109403", "buyer", conflictId),
+                purchase("109404", "buyer", conflictId),
             ]);
             assert.equal(conflicts.filter((r) => r.status === "fulfilled").length, 1);
             assert.equal(conflicts.filter((r) => r.status === "rejected").length, 1);
@@ -699,12 +700,12 @@ try {
                     );
                 }
             }
-            await assert.rejects(purchase("1", "unlinked"));
+            await assert.rejects(purchase("109403", "unlinked"));
             await assert.rejects(
                 purchasePublicEvent({
                     buyerId: "buyer",
                     eventId,
-                    serverId: "1",
+                    serverId: "109403",
                     expectedPrice: 9,
                     requestId: crypto.randomUUID(),
                 }),
@@ -737,7 +738,7 @@ try {
             const orderId = await purchase();
             assert.equal(bots.fetchMock.mock.calls.length, calls);
             process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"] = "https://synthetic-bots.invalid";
-            const decision = await reportRound("1", 1, instance, crypto.randomUUID(), "prepare");
+            const decision = await reportRound("109403", 1, instance, crypto.randomUUID(), "prepare");
             assert.equal(decision.reservation?.orderId, orderId);
             assert.equal(decision.reservation?.command, "tiny");
             assert.equal((await getAdminCatalog())[0]?.supported, true);
@@ -754,7 +755,7 @@ try {
             const payload = {
                 buyerId: "buyer",
                 eventId,
-                serverId: "1",
+                serverId: "109403",
                 expectedPrice: 10,
                 requestId: crypto.randomUUID(),
                 accessToken: "verified-session",
@@ -826,7 +827,7 @@ try {
         "persisted Everything Explodes is unavailable even to staff and preserves history",
         async () => {
             const requestId = crypto.randomUUID();
-            const orderId = await purchase("1", "buyer", requestId);
+            const orderId = await purchase("109403", "buyer", requestId);
             // Model a purchase made before the command was removed.
             await db`UPDATE public_event_orders SET command = 'everythingexplodes', event_name = 'Everything Explodes' WHERE id = ${orderId}`;
             await db`UPDATE public_event_catalog SET command = '/EVERYTHINGEXPLODES', category = 'survival', name = 'Renamed modifier' WHERE id = ${eventId}`;
@@ -851,7 +852,7 @@ try {
             const input = {
                 buyerId: "buyer",
                 eventId,
-                serverId: "1",
+                serverId: "109403",
                 expectedPrice: 10,
                 requestId: crypto.randomUUID(),
                 isStaff: true,
@@ -877,7 +878,7 @@ try {
                 (await db`SELECT COUNT(*)::int AS count FROM public_event_orders`)[0].count,
                 1,
             );
-            assert.equal(await purchase("1", "buyer", requestId), orderId);
+            assert.equal(await purchase("109403", "buyer", requestId), orderId);
             assert.equal(bots.fetchMock.mock.calls.length, calls);
             await assert.rejects(purchase());
             delete process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"];
@@ -930,7 +931,7 @@ try {
                 Response.json([{ role: " TMODERATOR ", other_roles: [] }]),
             );
             const requestId = crypto.randomUUID();
-            const orderId = await purchase("1", "buyer", requestId);
+            const orderId = await purchase("109403", "buyer", requestId);
             bots.fetchMock.mockImplementation(async () =>
                 Response.json([{ role: "member", other_roles: [" MANAGEMENT "] }]),
             );
@@ -943,7 +944,7 @@ try {
                 Response.json([{ role: "member", other_roles: [] }]),
             );
             const calls = bots.fetchMock.mock.calls.length;
-            assert.equal(await purchase("1", "buyer", requestId), orderId);
+            assert.equal(await purchase("109403", "buyer", requestId), orderId);
             assert.equal(bots.fetchMock.mock.calls.length, calls);
             await assert.rejects(purchase(), ForbiddenError);
             bots.fetchMock.mockImplementation(async () =>
@@ -951,7 +952,7 @@ try {
             );
             await assert.rejects(purchase(), ServiceUnavailableError);
             delete process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"];
-            assert.equal(await purchase("1", "buyer", requestId), orderId);
+            assert.equal(await purchase("109403", "buyer", requestId), orderId);
             process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"] = "https://synthetic-bots.invalid";
             assert.deepEqual(
                 (await db`SELECT balance, lifetime_purchase_count FROM steam_users`)[0],
@@ -972,17 +973,17 @@ try {
                 Response.json([{ role: "member", other_roles: '[" D2SILVER "]' }]),
             );
             const requestId = crypto.randomUUID();
-            const orderId = await purchase("1", "buyer", requestId);
+            const orderId = await purchase("109403", "buyer", requestId);
             bots.fetchMock.mockImplementation(async () =>
                 Response.json([{ role: "member", other_roles: [] }]),
             );
             const calls = bots.fetchMock.mock.calls.length;
-            assert.equal(await purchase("1", "buyer", requestId), orderId);
+            assert.equal(await purchase("109403", "buyer", requestId), orderId);
             assert.equal(bots.fetchMock.mock.calls.length, calls);
             await assert.rejects(purchase(), ForbiddenError);
             delete process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"];
-            assert.equal(await purchase("1", "buyer", requestId), orderId);
-            await assert.rejects(purchase("2", "buyer", requestId), ForbiddenError);
+            assert.equal(await purchase("109403", "buyer", requestId), orderId);
+            await assert.rejects(purchase("109404", "buyer", requestId), ForbiddenError);
             process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"] = "https://synthetic-bots.invalid";
             assert.deepEqual(
                 (await db`SELECT balance, lifetime_purchase_count FROM steam_users`)[0],
@@ -1000,7 +1001,7 @@ try {
         async () => {
             const results = await Promise.allSettled(
                 Array.from({ length: 16 }, (_, i) =>
-                    purchase(i % 2 ? "1" : "2", i % 3 ? "buyer" : "alias"),
+                    purchase(i % 2 ? "109403" : "109404", i % 3 ? "buyer" : "alias"),
                 ),
             );
             assert.equal(results.filter((r) => r.status === "fulfilled").length, 10);
@@ -1030,7 +1031,7 @@ try {
             const second = await purchase();
             const roundId = crypto.randomUUID();
             const decisions = await Promise.all(
-                Array.from({ length: 8 }, () => reportRound("1", 1, instance, roundId, "prepare")),
+                Array.from({ length: 8 }, () => reportRound("109403", 1, instance, roundId, "prepare")),
             );
             const reservation = decisions[0]?.reservation;
             assert(reservation);
@@ -1038,7 +1039,7 @@ try {
             assert.equal(new Set(decisions.map((d) => d.reservation?.deliveryId)).size, 1);
             await assert.rejects(
                 recordResult(
-                    "1",
+                    "109403",
                     1,
                     instance,
                     first,
@@ -1049,18 +1050,18 @@ try {
                 ),
             );
             await assert.rejects(
-                authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId),
+                authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId),
             );
-            await assert.rejects(heartbeatServer("1", 2, instance));
-            await assert.rejects(heartbeatServer("1", 1, crypto.randomUUID()));
-            await reportRound("1", 1, instance, roundId, "started");
+            await assert.rejects(heartbeatServer("109403", 2, instance));
+            await assert.rejects(heartbeatServer("109403", 1, crypto.randomUUID()));
+            await reportRound("109403", 1, instance, roundId, "started");
             await Promise.all(
                 Array.from({ length: 4 }, () =>
-                    authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId),
+                    authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId),
                 ),
             );
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1070,16 +1071,16 @@ try {
                 "Definitely did not run",
             );
             assert.equal(
-                (await reportRound("1", 1, instance, roundId, "started")).reservation,
+                (await reportRound("109403", 1, instance, roundId, "started")).reservation,
                 null,
             );
-            await reportRound("1", 1, instance, roundId, "ended");
+            await reportRound("109403", 1, instance, roundId, "ended");
             const paidRound = crypto.randomUUID();
-            const retry = (await reportRound("1", 1, instance, paidRound, "started")).reservation;
+            const retry = (await reportRound("109403", 1, instance, paidRound, "started")).reservation;
             assert(retry);
             assert.equal(retry.orderId, first);
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1089,11 +1090,11 @@ try {
                 "Stale retry",
             );
             assert.equal((await getPublicQueue(query)).items[0]?.status, "reserved");
-            await authorizeStart("1", 1, instance, first, paidRound, retry.deliveryId);
+            await authorizeStart("109403", 1, instance, first, paidRound, retry.deliveryId);
             await Promise.all(
                 Array.from({ length: 4 }, () =>
                     recordResult(
-                        "1",
+                        "109403",
                         1,
                         instance,
                         first,
@@ -1105,7 +1106,7 @@ try {
                 ),
             );
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1115,33 +1116,33 @@ try {
                 "Late downgrade",
             );
             assert.equal((await getAdminOrders(query)).items[0]?.status, "fulfilled");
-            assert.equal((await reportRound("1", 1, instance, paidRound, "ended")).gapRemaining, 1);
+            assert.equal((await reportRound("109403", 1, instance, paidRound, "ended")).gapRemaining, 1);
 
             const prepareOnly = crypto.randomUUID();
             assert.equal(
-                (await reportRound("1", 1, instance, prepareOnly, "prepare")).reservation,
+                (await reportRound("109403", 1, instance, prepareOnly, "prepare")).reservation,
                 null,
             );
             assert.equal(
-                (await reportRound("1", 1, instance, prepareOnly, "ended")).gapRemaining,
+                (await reportRound("109403", 1, instance, prepareOnly, "ended")).gapRemaining,
                 1,
             );
             const abandoned = crypto.randomUUID();
-            await reportRound("1", 1, instance, abandoned, "started");
+            await reportRound("109403", 1, instance, abandoned, "started");
             const gapRound1 = crypto.randomUUID();
             assert.equal(
-                (await reportRound("1", 1, instance, gapRound1, "started")).reservation,
+                (await reportRound("109403", 1, instance, gapRound1, "started")).reservation,
                 null,
             );
             assert.equal(
-                (await reportRound("1", 1, instance, abandoned, "prepare")).reservation,
+                (await reportRound("109403", 1, instance, abandoned, "prepare")).reservation,
                 null,
             );
-            assert.equal((await reportRound("1", 1, instance, gapRound1, "ended")).gapRemaining, 0);
-            assert.equal((await reportRound("1", 1, instance, abandoned, "ended")).gapRemaining, 0);
+            assert.equal((await reportRound("109403", 1, instance, gapRound1, "ended")).gapRemaining, 0);
+            assert.equal((await reportRound("109403", 1, instance, abandoned, "ended")).gapRemaining, 0);
             const gapRound2 = crypto.randomUUID();
             assert.equal(
-                (await reportRound("1", 1, instance, gapRound2, "started")).reservation?.orderId,
+                (await reportRound("109403", 1, instance, gapRound2, "started")).reservation?.orderId,
                 second,
             );
         },
@@ -1152,13 +1153,13 @@ try {
         async () => {
             const execute = async (orderId: number): Promise<void> => {
                 const roundId = crypto.randomUUID();
-                const reservation = (await reportRound("1", 1, instance, roundId, "started"))
+                const reservation = (await reportRound("109403", 1, instance, roundId, "started"))
                     .reservation;
                 assert.equal(reservation?.orderId, orderId);
                 assert(reservation);
-                await authorizeStart("1", 1, instance, orderId, roundId, reservation.deliveryId);
+                await authorizeStart("109403", 1, instance, orderId, roundId, reservation.deliveryId);
                 await recordResult(
-                    "1",
+                    "109403",
                     1,
                     instance,
                     orderId,
@@ -1167,43 +1168,43 @@ try {
                     "started",
                     "Executed",
                 );
-                await reportRound("1", 1, instance, roundId, "ended");
+                await reportRound("109403", 1, instance, roundId, "ended");
             };
             const finishGap = async (): Promise<void> => {
                 for (let i = 0; i < 3; i++) {
                     const roundId = crypto.randomUUID();
                     // eslint-disable-next-line no-await-in-loop
-                    const decision = await reportRound("1", 1, instance, roundId, "started");
+                    const decision = await reportRound("109403", 1, instance, roundId, "started");
                     assert.equal(decision.reservation, null);
                     // eslint-disable-next-line no-await-in-loop
-                    await reportRound("1", 1, instance, roundId, "ended");
+                    await reportRound("109403", 1, instance, roundId, "ended");
                 }
             };
             const first = await purchase();
             await execute(first);
             const repeat = await purchase();
             const anotherRepeat = await purchase();
-            let queue = (await getPublicQueue({ ...query, serverId: "1" })).items;
+            let queue = (await getPublicQueue({ ...query, serverId: "109403" })).items;
             assert.deepEqual(
                 queue.map((o) => o.repeatDeferral),
                 ["waiting", "waiting"],
             );
-            const otherServer = await purchase("2");
+            const otherServer = await purchase("109404");
             assert.equal(
-                (await reportRound("2", 2, instance, crypto.randomUUID(), "started")).reservation
+                (await reportRound("109404", 2, instance, crypto.randomUUID(), "started")).reservation
                     ?.orderId,
                 otherServer,
             );
             await finishGap();
             const waitingRound = crypto.randomUUID();
             assert.equal(
-                (await reportRound("1", 1, instance, waitingRound, "started")).reservation,
+                (await reportRound("109403", 1, instance, waitingRound, "started")).reservation,
                 null,
             );
-            await reportRound("1", 1, instance, waitingRound, "ended");
+            await reportRound("109403", 1, instance, waitingRound, "ended");
             await db`UPDATE public_event_catalog SET command = 'tiny' WHERE id = ${eventId}`;
             const different = await purchase();
-            queue = (await getPublicQueue({ ...query, serverId: "1" })).items;
+            queue = (await getPublicQueue({ ...query, serverId: "109403" })).items;
             assert.deepEqual(
                 queue.map((o) => o.id),
                 [different, repeat, anotherRepeat],
@@ -1218,7 +1219,7 @@ try {
             );
             const roundId = crypto.randomUUID();
             const reservations = await Promise.all(
-                Array.from({ length: 8 }, () => reportRound("1", 1, instance, roundId, "started")),
+                Array.from({ length: 8 }, () => reportRound("109403", 1, instance, roundId, "started")),
             );
             assert(reservations.every((r) => r.reservation?.orderId === different));
             const delivery = reservations[0]?.reservation;
@@ -1226,13 +1227,13 @@ try {
             // Start authorization rechecks the repeat rule, even for an existing reservation.
             await db`UPDATE public_event_orders SET command = 'traitor' WHERE id = ${different}`;
             await assert.rejects(
-                authorizeStart("1", 1, instance, different, roundId, delivery.deliveryId),
+                authorizeStart("109403", 1, instance, different, roundId, delivery.deliveryId),
                 ForbiddenError,
             );
             await db`UPDATE public_event_orders SET command = 'tiny' WHERE id = ${different}`;
-            await authorizeStart("1", 1, instance, different, roundId, delivery.deliveryId);
+            await authorizeStart("109403", 1, instance, different, roundId, delivery.deliveryId);
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 different,
@@ -1241,25 +1242,25 @@ try {
                 "deferred",
                 "No gameplay",
             );
-            await reportRound("1", 1, instance, roundId, "ended");
+            await reportRound("109403", 1, instance, roundId, "ended");
             assert.equal(
-                (await getPublicQueue({ ...query, serverId: "1" })).items[0]?.id,
+                (await getPublicQueue({ ...query, serverId: "109403" })).items[0]?.id,
                 different,
             );
             await execute(different);
             await finishGap();
             const confirmedRound = crypto.randomUUID();
-            const reserved = (await reportRound("1", 1, instance, confirmedRound, "started"))
+            const reserved = (await reportRound("109403", 1, instance, confirmedRound, "started"))
                 .reservation;
             assert.equal(reserved?.orderId, repeat);
             assert.equal(
-                (await getPublicQueue({ ...query, serverId: "1" })).items[0]?.repeatDeferral,
+                (await getPublicQueue({ ...query, serverId: "109403" })).items[0]?.repeatDeferral,
                 "none",
             );
             await reconcileOrder(repeat, "staff", "started", "Verified execution");
-            await reportRound("1", 1, instance, confirmedRound, "ended");
+            await reportRound("109403", 1, instance, confirmedRound, "ended");
             assert.equal(
-                (await getPublicQueue({ ...query, serverId: "1" })).items[0]?.repeatDeferral,
+                (await getPublicQueue({ ...query, serverId: "109403" })).items[0]?.repeatDeferral,
                 "waiting",
             );
             await db`UPDATE public_event_catalog SET command = 'traitor' WHERE id = ${eventId}`;
@@ -1267,14 +1268,14 @@ try {
             await db`UPDATE public_event_orders SET status = 'uncertain' WHERE id = ${barrier}`;
             await db`UPDATE public_event_catalog SET command = 'tiny' WHERE id = ${eventId}`;
             const behindBarrier = await purchase();
-            queue = (await getPublicQueue({ ...query, serverId: "1" })).items;
+            queue = (await getPublicQueue({ ...query, serverId: "109403" })).items;
             assert.deepEqual(
                 queue.map((o) => o.id),
                 [anotherRepeat, barrier, behindBarrier],
             );
             await finishGap();
             assert.equal(
-                (await reportRound("1", 1, instance, crypto.randomUUID(), "started")).reservation,
+                (await reportRound("109403", 1, instance, crypto.randomUUID(), "started")).reservation,
                 null,
             );
             assert.equal(
@@ -1291,12 +1292,12 @@ try {
             await db`UPDATE public_event_catalog SET command = 'hangthedj 1' WHERE id = ${eventId}`;
             const first = await purchase();
             const roundId = crypto.randomUUID();
-            const reservation = (await reportRound("1", 1, instance, roundId, "started"))
+            const reservation = (await reportRound("109403", 1, instance, roundId, "started"))
                 .reservation;
             assert(reservation);
-            await authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId);
+            await authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId);
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1305,7 +1306,7 @@ try {
                 "started",
                 "Song one",
             );
-            await reportRound("1", 1, instance, roundId, "ended");
+            await reportRound("109403", 1, instance, roundId, "ended");
             const variant = await createCatalogItem({
                 name: "Different Name",
                 category: "modifier",
@@ -1319,7 +1320,7 @@ try {
                 await purchasePublicEvent({
                     buyerId: "buyer",
                     eventId: variant.id,
-                    serverId: "1",
+                    serverId: "109403",
                     expectedPrice: 10,
                     requestId: crypto.randomUUID(),
                 })
@@ -1352,7 +1353,7 @@ try {
             await db`UPDATE public_event_catalog SET command = 'gravity' WHERE id = ${eventId}`;
             const fixed = await purchase();
             const roundId = crypto.randomUUID();
-            const reservation = (await reportRound("1", 1, instance, roundId, "prepare"))
+            const reservation = (await reportRound("109403", 1, instance, roundId, "prepare"))
                 .reservation;
             assert.equal(reservation?.orderId, fixed);
             await db`UPDATE public_event_catalog SET command = 'tiny' WHERE id = ${eventId}`;
@@ -1372,7 +1373,7 @@ try {
             assert.equal(queue[0]?.status, "reserved");
             assert.equal(queue[3]?.repeatDeferral, "moved");
             assert.equal(
-                (await reportRound("1", 1, instance, roundId, "prepare")).reservation?.deliveryId,
+                (await reportRound("109403", 1, instance, roundId, "prepare")).reservation?.deliveryId,
                 reservation?.deliveryId,
             );
         },
@@ -1384,12 +1385,12 @@ try {
             await db`UPDATE public_event_catalog SET command = 'tiny' WHERE id = ${eventId}`;
             const first = await purchase();
             const roundId = crypto.randomUUID();
-            const reservation = (await reportRound("1", 1, instance, roundId, "started"))
+            const reservation = (await reportRound("109403", 1, instance, roundId, "started"))
                 .reservation;
             assert(reservation);
-            await authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId);
+            await authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId);
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1398,7 +1399,7 @@ try {
                 "started",
                 "Tiny ran",
             );
-            await reportRound("1", 1, instance, roundId, "ended");
+            await reportRound("109403", 1, instance, roundId, "ended");
             const repeat1 = await purchase();
             const repeat2 = await purchase();
             await db`UPDATE public_event_catalog SET command = 'gravity' WHERE id = ${eventId}`;
@@ -1456,12 +1457,12 @@ try {
             await db`UPDATE public_event_catalog SET command = 'tiny' WHERE id = ${eventId}`;
             const first = await purchase();
             const roundId = crypto.randomUUID();
-            const reservation = (await reportRound("1", 1, instance, roundId, "started"))
+            const reservation = (await reportRound("109403", 1, instance, roundId, "started"))
                 .reservation;
             assert(reservation);
-            await authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId);
+            await authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId);
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1470,27 +1471,27 @@ try {
                 "started",
                 "Tiny started",
             );
-            await reportRound("1", 1, instance, roundId, "ended");
+            await reportRound("109403", 1, instance, roundId, "ended");
             const repeat = await purchase();
             assert.equal((await getPublicQueue(query)).items[0]?.repeatDeferral, "waiting");
             await createPublicEventsTables();
             const replacement = crypto.randomUUID();
             await db`UPDATE public_event_servers SET instance_until = NOW() - INTERVAL '1 second' WHERE id = '1'`;
-            await heartbeatServer("1", 1, replacement);
+            await heartbeatServer("109403", 1, replacement);
             for (let i = 0; i < 1; i++) {
                 const gapRound = crypto.randomUUID();
                 // eslint-disable-next-line no-await-in-loop
-                const decision = await reportRound("1", 1, replacement, gapRound, "started");
+                const decision = await reportRound("109403", 1, replacement, gapRound, "started");
                 assert.equal(decision.reservation, null);
                 // eslint-disable-next-line no-await-in-loop
-                await reportRound("1", 1, replacement, gapRound, "ended");
+                await reportRound("109403", 1, replacement, gapRound, "ended");
             }
             const waitingRound = crypto.randomUUID();
             assert.equal(
-                (await reportRound("1", 1, replacement, waitingRound, "started")).reservation,
+                (await reportRound("109403", 1, replacement, waitingRound, "started")).reservation,
                 null,
             );
-            await reportRound("1", 1, replacement, waitingRound, "ended");
+            await reportRound("109403", 1, replacement, waitingRound, "ended");
             await db`UPDATE public_event_catalog SET command = 'gravity' WHERE id = ${eventId}`;
             const different = await purchase();
             assert.deepEqual(
@@ -1498,13 +1499,13 @@ try {
                 [different, repeat],
             );
             const newRound = crypto.randomUUID();
-            const selected = (await reportRound("1", 1, replacement, newRound, "started"))
+            const selected = (await reportRound("109403", 1, replacement, newRound, "started"))
                 .reservation;
             assert(selected);
             assert.equal(selected.orderId, different);
-            await authorizeStart("1", 1, replacement, different, newRound, selected.deliveryId);
+            await authorizeStart("109403", 1, replacement, different, newRound, selected.deliveryId);
             await recordResult(
-                "1",
+                "109403",
                 1,
                 replacement,
                 different,
@@ -1529,18 +1530,18 @@ try {
             const first = await purchase();
             await purchase();
             const roundId = crypto.randomUUID();
-            const reservation = (await reportRound("1", 1, instance, roundId, "started"))
+            const reservation = (await reportRound("109403", 1, instance, roundId, "started"))
                 .reservation;
             assert(reservation);
-            await authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId);
+            await authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId);
             await db`UPDATE public_event_deliveries SET lease_until = NOW() - INTERVAL '1 second' WHERE id = ${reservation.deliveryId}`;
-            await heartbeatServer("1", 1, instance);
+            await heartbeatServer("109403", 1, instance);
             assert.equal((await getPublicQueue(query)).items[0]?.status, "uncertain");
             await assert.rejects(
-                authorizeStart("1", 1, instance, first, roundId, reservation.deliveryId),
+                authorizeStart("109403", 1, instance, first, roundId, reservation.deliveryId),
             );
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 first,
@@ -1549,17 +1550,17 @@ try {
                 "deferred",
                 "Cannot downgrade quarantine",
             );
-            await reportRound("1", 1, instance, roundId, "ended");
+            await reportRound("109403", 1, instance, roundId, "ended");
             const nextRound = crypto.randomUUID();
             assert.equal(
-                (await reportRound("1", 1, instance, nextRound, "started")).reservation,
+                (await reportRound("109403", 1, instance, nextRound, "started")).reservation,
                 null,
             );
             await assert.rejects(reconcileOrder(first, "staff", "retry", "   "));
             await reconcileOrder(first, "staff", "retry", "Verified not executed");
-            const retry = (await reportRound("1", 1, instance, nextRound, "started")).reservation;
+            const retry = (await reportRound("109403", 1, instance, nextRound, "started")).reservation;
             assert.equal(retry?.orderId, first);
-            await heartbeatServer("1", 1, instance);
+            await heartbeatServer("109403", 1, instance);
             assert.equal((await getPublicQueue(query)).items[0]?.status, "reserved");
             const history = await getAdminOrders(query);
             assert.equal(history.items[0]?.audits[0]?.reason, "Verified not executed");
@@ -1574,19 +1575,19 @@ try {
         async () => {
             const orderId = await purchase();
             const roundId = crypto.randomUUID();
-            const reservation = (await reportRound("1", 1, instance, roundId, "started"))
+            const reservation = (await reportRound("109403", 1, instance, roundId, "started"))
                 .reservation;
             assert(reservation);
-            await authorizeStart("1", 1, instance, orderId, roundId, reservation.deliveryId);
+            await authorizeStart("109403", 1, instance, orderId, roundId, reservation.deliveryId);
             const replacement = crypto.randomUUID();
             await db`UPDATE public_event_servers SET instance_until = NOW() - INTERVAL '1 second' WHERE id = '1'`;
-            await heartbeatServer("1", 1, replacement);
+            await heartbeatServer("109403", 1, replacement);
             await assert.rejects(
-                authorizeStart("1", 1, replacement, orderId, roundId, reservation.deliveryId),
+                authorizeStart("109403", 1, replacement, orderId, roundId, reservation.deliveryId),
             );
             await assert.rejects(
                 recordResult(
-                    "1",
+                    "109403",
                     1,
                     replacement,
                     orderId,
@@ -1597,7 +1598,7 @@ try {
                 ),
             );
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 orderId,
@@ -1611,9 +1612,9 @@ try {
                     .instance_id,
                 replacement,
             );
-            await updateAdminServer("1", { enabled: false, pluginTokenId: 1 });
+            await updateAdminServer("109403", { enabled: false, pluginTokenId: 1 });
             await recordResult(
-                "1",
+                "109403",
                 1,
                 instance,
                 orderId,
@@ -1630,7 +1631,7 @@ try {
         "public/admin queries, pagination, catalog snapshots, and token binding",
         async () => {
             const first = await purchase();
-            await purchase("2");
+            await purchase("109404");
             await updateCatalogItem(eventId, {
                 category: "survival",
                 name: "Changed",
@@ -1651,31 +1652,31 @@ try {
             assert.equal(publicQueue.items[0]?.eventName, "Synthetic Event");
             assert(!JSON.stringify(publicQueue).includes('"command"'));
             assert(!JSON.stringify(publicQueue).includes('"buyerId"'));
-            assert.equal((await getPublicQueue({ ...query, serverId: "1" })).totalItemCount, 1);
-            assert.deepEqual(await getPublicQueue({ ...query, page: 99, serverId: "1" }), {
+            assert.equal((await getPublicQueue({ ...query, serverId: "109403" })).totalItemCount, 1);
+            assert.deepEqual(await getPublicQueue({ ...query, page: 99, serverId: "109403" }), {
                 items: [],
                 totalItemCount: 1,
             });
             assert.equal((await getAdminOrders({ ...query, page: 99 })).totalItemCount, 2);
-            assert.equal((await getAdminOrders({ ...query, serverId: "1" })).items[0]?.id, first);
+            assert.equal((await getAdminOrders({ ...query, serverId: "109403" })).items[0]?.id, first);
             assert.equal((await getAdminOrders(query)).items[0]?.command, "traitor");
             assert.equal((await getPublicServers()).length, 2);
             assert.equal((await getAdminServers())[0]?.pluginTokenId, 1);
-            await updateAdminServer("2", { enabled: true, pluginTokenId: 1 });
-            await assert.rejects(updateAdminServer("1", { enabled: true, pluginTokenId: 999 }));
-            await heartbeatServer("1", 1, instance);
-            await updateAdminServer("1", { enabled: true, pluginTokenId: 3 });
+            await updateAdminServer("109404", { enabled: true, pluginTokenId: 1 });
+            await assert.rejects(updateAdminServer("109403", { enabled: true, pluginTokenId: 999 }));
+            await heartbeatServer("109403", 1, instance);
+            await updateAdminServer("109403", { enabled: true, pluginTokenId: 3 });
             assert.equal(
                 (await db`SELECT instance_id FROM public_event_servers WHERE id = '1'`)[0]
                     .instance_id,
                 null,
             );
-            await assert.rejects(heartbeatServer("1", 1, instance));
-            await heartbeatServer("1", 3, instance);
+            await assert.rejects(heartbeatServer("109403", 1, instance));
+            await heartbeatServer("109403", 3, instance);
         },
     );
 
-    if (process.env["PAID_EVENTS_PLUGIN_INTEGRATION"] === "1") {
+    if (process.env["PAID_EVENTS_PLUGIN_INTEGRATION"] === "109403") {
         for (const mode of ["event", "modifier", "false", "inactive", "empty"]) {
             // Each child uses the real plugin scheduler/client/journal against actual HTTP route handlers and PostgreSQL.
             // eslint-disable-next-line no-await-in-loop

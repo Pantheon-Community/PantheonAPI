@@ -19,7 +19,7 @@ test("paid event service regression guards", async () => {
     const roundId = "33333333-3333-4333-8333-333333333333";
     const deliveryId = "44444444-4444-4444-8444-444444444444";
     const server = {
-        id: "1",
+        id: "109403",
         enabled: true,
         plugin_token_id: 7,
         instance_id: instance,
@@ -30,7 +30,7 @@ test("paid event service regression guards", async () => {
     };
     const round = {
         id: roundId,
-        server_id: "1",
+        server_id: "109403",
         instance_id: instance,
         number: 1,
         phase: "started",
@@ -51,7 +51,7 @@ test("paid event service regression guards", async () => {
     };
     const order = {
         id: 9,
-        server_id: "1",
+        server_id: "109403",
         status: "reserved",
         delivery_id: deliveryId,
         command: "traitor",
@@ -84,7 +84,7 @@ test("paid event service regression guards", async () => {
     };
 
     install();
-    expect(await authorizeStart("1", 7, instance, 9, roundId, deliveryId)).toEqual({
+    expect(await authorizeStart("109403", 7, instance, 9, roundId, deliveryId)).toEqual({
         authorized: true,
     });
     expect(queries.some((q) => q.text.includes("SET attempted = TRUE"))).toBe(true);
@@ -100,7 +100,7 @@ test("paid event service regression guards", async () => {
             return [order];
         return undefined;
     });
-    await reportRound("1", 7, instance, roundId, "started");
+    await reportRound("109403", 7, instance, roundId, "started");
     expect(
         queries.find((q) => q.text.startsWith("INSERT INTO public_event_deliveries"))?.values[3],
     ).toBe(instance);
@@ -110,7 +110,7 @@ test("paid event service regression guards", async () => {
             ? [{ ...order, status: "uncertain" }]
             : undefined,
     );
-    await reportRound("1", 7, instance, roundId, "started");
+    await reportRound("109403", 7, instance, roundId, "started");
     expect(queries.some((q) => q.text.startsWith("INSERT INTO public_event_deliveries"))).toBe(
         false,
     );
@@ -123,21 +123,21 @@ test("paid event service regression guards", async () => {
         );
         // Each scenario installs a different shared query double.
         // eslint-disable-next-line no-await-in-loop
-        await assert.rejects(authorizeStart("1", 7, instance, 9, roundId, deliveryId));
+        await assert.rejects(authorizeStart("109403", 7, instance, 9, roundId, deliveryId));
     }
     install((text) =>
         text.startsWith("SELECT * FROM public_event_deliveries WHERE id")
             ? [{ ...delivery, status: "starting", instance_id: replacement }]
             : undefined,
     );
-    await assert.rejects(authorizeStart("1", 7, instance, 9, roundId, deliveryId));
+    await assert.rejects(authorizeStart("109403", 7, instance, 9, roundId, deliveryId));
 
     install((text) =>
         text.startsWith("SELECT * FROM public_event_rounds")
             ? [{ ...round, attempted: true }]
             : undefined,
     );
-    await assert.rejects(authorizeStart("1", 7, instance, 9, roundId, deliveryId));
+    await assert.rejects(authorizeStart("109403", 7, instance, 9, roundId, deliveryId));
 
     install((text) =>
         text.startsWith("SELECT * FROM public_event_servers")
@@ -147,19 +147,19 @@ test("paid event service regression guards", async () => {
               : undefined,
     );
     expect(
-        await recordResult("1", 7, instance, 9, roundId, deliveryId, "started", "journal replay"),
+        await recordResult("109403", 7, instance, 9, roundId, deliveryId, "started", "journal replay"),
     ).toEqual({ ok: true });
     expect(queries.some((q) => q.text.includes("SET status = 'fulfilled'"))).toBe(true);
     expect(queries.some((q) => q.text.includes("SET instance_until"))).toBe(false);
 
     install();
-    await assert.rejects(recordResult("1", 7, instance, 9, roundId, deliveryId, "started", ""));
+    await assert.rejects(recordResult("109403", 7, instance, 9, roundId, deliveryId, "started", ""));
     install((text) =>
         text.startsWith("SELECT * FROM public_event_deliveries WHERE id")
             ? [{ ...delivery, status: "uncertain", authorized_at: new Date() }]
             : undefined,
     );
-    await recordResult("1", 7, instance, 9, roundId, deliveryId, "deferred", "late");
+    await recordResult("109403", 7, instance, 9, roundId, deliveryId, "deferred", "late");
     expect(queries.some((q) => q.text.startsWith("UPDATE public_event_orders"))).toBe(false);
 
     install((text) =>
@@ -167,11 +167,11 @@ test("paid event service regression guards", async () => {
             ? [{ ...order, delivery_id: "newer" }]
             : undefined,
     );
-    await recordResult("1", 7, instance, 9, roundId, deliveryId, "deferred", "stale");
+    await recordResult("109403", 7, instance, 9, roundId, deliveryId, "deferred", "stale");
     expect(queries.some((q) => q.text.startsWith("UPDATE public_event_orders"))).toBe(false);
 
     install();
-    await heartbeatServer("1", 7, instance);
+    await heartbeatServer("109403", 7, instance);
     for (const q of queries.filter(
         (row) =>
             row.text.includes("FROM public_event_orders AS o") ||
@@ -185,7 +185,7 @@ test("paid event service regression guards", async () => {
             ? [{ ...server, current_round: "newer", round_number: 2 }]
             : undefined,
     );
-    await reportRound("1", 7, instance, roundId, "prepare");
+    await reportRound("109403", 7, instance, roundId, "prepare");
     expect(queries.some((q) => q.text.includes("SET phase = 'abandoned'"))).toBe(false);
 
     install((text) =>
@@ -193,7 +193,7 @@ test("paid event service regression guards", async () => {
             ? [{ ...round, phase: "prepare", started_at: null }]
             : undefined,
     );
-    await reportRound("1", 7, instance, roundId, "ended");
+    await reportRound("109403", 7, instance, roundId, "ended");
     expect(queries.some((q) => q.text.includes("CASE WHEN started_at IS NULL THEN NULL"))).toBe(
         true,
     );
@@ -207,7 +207,7 @@ test("paid event service regression guards", async () => {
         purchasePublicEvent({
             buyerId: "buyer",
             eventId: 1,
-            serverId: "1",
+            serverId: "109403",
             expectedPrice: 10,
             requestId: instance,
         }),
@@ -216,7 +216,7 @@ test("paid event service regression guards", async () => {
 
     install((text) => {
         if (text.startsWith("SELECT server_id FROM public_event_orders"))
-            return [{ server_id: "1" }];
+            return [{ server_id: "109403" }];
         if (text.startsWith("SELECT * FROM public_event_orders WHERE id"))
             return [{ ...order, status: "queued" }];
         return undefined;
@@ -274,13 +274,13 @@ test("paid event service regression guards", async () => {
             return undefined;
         });
         // eslint-disable-next-line no-await-in-loop
-        await recordResult("1", 7, instance, 9, roundId, deliveryId, outcome, "late");
+        await recordResult("109403", 7, instance, 9, roundId, deliveryId, outcome, "late");
         expect(queries.some((q) => q.text.startsWith("UPDATE"))).toBe(false);
     }
 
     const digest = await crypto.subtle.digest(
         "SHA-256",
-        new TextEncoder().encode(JSON.stringify({ eventId: 1, serverId: "1", expectedPrice: 10 })),
+        new TextEncoder().encode(JSON.stringify({ eventId: 1, serverId: "109403", expectedPrice: 10 })),
     );
     const payloadHash = [...new Uint8Array(digest)]
         .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -297,7 +297,7 @@ test("paid event service regression guards", async () => {
         await purchasePublicEvent({
             buyerId: "buyer",
             eventId: 1,
-            serverId: "1",
+            serverId: "109403",
             expectedPrice: 10,
             requestId: instance,
         }),
@@ -305,5 +305,18 @@ test("paid event service regression guards", async () => {
     expect(queries.some((q) => /^(INSERT|UPDATE|DELETE)/.test(q.text))).toBe(false);
     expect(queries.find((q) => q.text.startsWith("SELECT COUNT"))?.text).toContain(
         "status IN ('queued','reserved','starting','uncertain')",
+    );
+});
+
+test("only the three Beta server ids are accepted", async () => {
+    setPostgres({
+        begin: (work: (sql: () => Promise<unknown[]>) => Promise<unknown>) =>
+            work(async () => []),
+    } as unknown as SQL);
+    const instance = "11111111-1111-4111-8111-111111111111";
+    await Promise.all(
+        ["1", "2", "109406"].map((id) =>
+            assert.rejects(heartbeatServer(id, 7, instance), { name: "NotFoundError" }),
+        ),
     );
 });

@@ -1,10 +1,11 @@
+import type { PublicEventServerId } from "@/shared/types/PublicEvents";
 import { reportRound } from "@/services/publicEvents";
 import { EVENT_ROUND, EVENT_ROUND_RESULT, EVENT_SERVER_ID } from "@/shared/types/PublicEvents";
 import { AuthScope } from "@/types/Express/AuthScope";
 import type { Endpoint } from "@/types/Express/Endpoint";
 import { makeParams } from "@/utils/specUtils";
 
-type Params = { serverId: "1" | "2" };
+type Params = { serverId: PublicEventServerId };
 
 export const postPublicEventRound: Endpoint<
     { instanceId: string; roundId: string; phase: "prepare" | "started" | "ended" },

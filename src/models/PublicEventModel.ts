@@ -91,7 +91,7 @@ export async function createPublicEventsTables(): Promise<void> {
         CREATE TABLE IF NOT EXISTS public_event_bootstrap (key TEXT PRIMARY KEY);
 
         CREATE TABLE IF NOT EXISTS public_event_servers (
-            id TEXT PRIMARY KEY CHECK(id IN ('1','2')),
+            id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             enabled BOOLEAN NOT NULL DEFAULT FALSE,
             plugin_token_id INTEGER REFERENCES plugin_tokens(id) ON DELETE SET NULL,
@@ -102,8 +102,10 @@ export async function createPublicEventsTables(): Promise<void> {
             last_paid_round_number INTEGER
         );
 
+        ALTER TABLE public_event_servers DROP CONSTRAINT IF EXISTS public_event_servers_id_check;
+
         INSERT INTO public_event_servers (id, name, enabled)
-        VALUES ('1', 'Pantheon #1', FALSE), ('2', 'Pantheon #2', FALSE)
+        VALUES ('109403', 'Beta #1', FALSE), ('109404', 'Beta #2', FALSE), ('109405', 'Beta #3', FALSE)
         ON CONFLICT (id) DO NOTHING;
 
         ALTER TABLE public_event_servers DROP CONSTRAINT IF EXISTS public_event_servers_plugin_token_id_key;
@@ -195,6 +197,25 @@ export async function createPublicEventsTables(): Promise<void> {
             reason TEXT NOT NULL,
             created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
         );
+
+        -- Legacy servers '1'/'2' become Beta #1/#2: history and queued orders move over, then the old rows are removed.
+        UPDATE public_event_servers n
+        SET round_number = o.round_number, last_paid_round_number = o.last_paid_round_number
+        FROM public_event_servers o
+        WHERE (o.id, n.id) IN (('1', '109403'), ('2', '109404')) AND n.round_number = 0;
+
+        UPDATE public_event_rounds
+        SET server_id = CASE server_id WHEN '1' THEN '109403' ELSE '109404' END
+        WHERE server_id IN ('1', '2');
+
+        UPDATE public_event_orders
+        SET server_id = CASE server_id WHEN '1' THEN '109403' ELSE '109404' END
+        WHERE server_id IN ('1', '2');
+
+        DELETE FROM public_event_servers WHERE id IN ('1', '2');
+
+        ALTER TABLE public_event_servers ADD CONSTRAINT public_event_servers_id_check
+            CHECK(id IN ('109403', '109404', '109405'));
     `);
     await seedPublicEventCatalog();
 }
