@@ -147,13 +147,24 @@ test("paid event service regression guards", async () => {
               : undefined,
     );
     expect(
-        await recordResult("109403", 7, instance, 9, roundId, deliveryId, "started", "journal replay"),
+        await recordResult(
+            "109403",
+            7,
+            instance,
+            9,
+            roundId,
+            deliveryId,
+            "started",
+            "journal replay",
+        ),
     ).toEqual({ ok: true });
     expect(queries.some((q) => q.text.includes("SET status = 'fulfilled'"))).toBe(true);
     expect(queries.some((q) => q.text.includes("SET instance_until"))).toBe(false);
 
     install();
-    await assert.rejects(recordResult("109403", 7, instance, 9, roundId, deliveryId, "started", ""));
+    await assert.rejects(
+        recordResult("109403", 7, instance, 9, roundId, deliveryId, "started", ""),
+    );
     install((text) =>
         text.startsWith("SELECT * FROM public_event_deliveries WHERE id")
             ? [{ ...delivery, status: "uncertain", authorized_at: new Date() }]
@@ -280,7 +291,9 @@ test("paid event service regression guards", async () => {
 
     const digest = await crypto.subtle.digest(
         "SHA-256",
-        new TextEncoder().encode(JSON.stringify({ eventId: 1, serverId: "109403", expectedPrice: 10 })),
+        new TextEncoder().encode(
+            JSON.stringify({ eventId: 1, serverId: "109403", expectedPrice: 10 }),
+        ),
     );
     const payloadHash = [...new Uint8Array(digest)]
         .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -310,8 +323,7 @@ test("paid event service regression guards", async () => {
 
 test("only the three Beta server ids are accepted", async () => {
     setPostgres({
-        begin: (work: (sql: () => Promise<unknown[]>) => Promise<unknown>) =>
-            work(async () => []),
+        begin: (work: (sql: () => Promise<unknown[]>) => Promise<unknown>) => work(async () => []),
     } as unknown as SQL);
     const instance = "11111111-1111-4111-8111-111111111111";
     await Promise.all(

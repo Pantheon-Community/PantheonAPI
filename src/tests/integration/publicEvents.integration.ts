@@ -249,14 +249,29 @@ try {
             await recordResult("109403", 1, instance, id, roundId, deliveryId, "deferred", "Late");
             await recordResult("109403", 1, instance, id, roundId, deliveryId, "uncertain", "Late");
             await assert.rejects(
-                recordResult("109403", 1, instance, id, roundId, deliveryId, "started", "Unauthorized"),
+                recordResult(
+                    "109403",
+                    1,
+                    instance,
+                    id,
+                    roundId,
+                    deliveryId,
+                    "started",
+                    "Unauthorized",
+                ),
             );
             assert.equal((await getAdminOrders(query)).items[0]?.status, "cancelled");
             assert.equal((await getPublicQueue(query)).totalItemCount, 0);
 
             const authorizedId = await purchase();
             const authorizedRoundId = crypto.randomUUID();
-            const authorized = await reportRound("109403", 1, instance, authorizedRoundId, "started");
+            const authorized = await reportRound(
+                "109403",
+                1,
+                instance,
+                authorizedRoundId,
+                "started",
+            );
             const authorizedDeliveryId = authorized.reservation!.deliveryId;
             await authorizeStart(
                 "109403",
@@ -738,7 +753,13 @@ try {
             const orderId = await purchase();
             assert.equal(bots.fetchMock.mock.calls.length, calls);
             process.env["BOTS_NEXT_PUBLIC_SUPABASE_URL"] = "https://synthetic-bots.invalid";
-            const decision = await reportRound("109403", 1, instance, crypto.randomUUID(), "prepare");
+            const decision = await reportRound(
+                "109403",
+                1,
+                instance,
+                crypto.randomUUID(),
+                "prepare",
+            );
             assert.equal(decision.reservation?.orderId, orderId);
             assert.equal(decision.reservation?.command, "tiny");
             assert.equal((await getAdminCatalog())[0]?.supported, true);
@@ -1031,7 +1052,9 @@ try {
             const second = await purchase();
             const roundId = crypto.randomUUID();
             const decisions = await Promise.all(
-                Array.from({ length: 8 }, () => reportRound("109403", 1, instance, roundId, "prepare")),
+                Array.from({ length: 8 }, () =>
+                    reportRound("109403", 1, instance, roundId, "prepare"),
+                ),
             );
             const reservation = decisions[0]?.reservation;
             assert(reservation);
@@ -1076,7 +1099,8 @@ try {
             );
             await reportRound("109403", 1, instance, roundId, "ended");
             const paidRound = crypto.randomUUID();
-            const retry = (await reportRound("109403", 1, instance, paidRound, "started")).reservation;
+            const retry = (await reportRound("109403", 1, instance, paidRound, "started"))
+                .reservation;
             assert(retry);
             assert.equal(retry.orderId, first);
             await recordResult(
@@ -1116,7 +1140,10 @@ try {
                 "Late downgrade",
             );
             assert.equal((await getAdminOrders(query)).items[0]?.status, "fulfilled");
-            assert.equal((await reportRound("109403", 1, instance, paidRound, "ended")).gapRemaining, 1);
+            assert.equal(
+                (await reportRound("109403", 1, instance, paidRound, "ended")).gapRemaining,
+                1,
+            );
 
             const prepareOnly = crypto.randomUUID();
             assert.equal(
@@ -1138,11 +1165,18 @@ try {
                 (await reportRound("109403", 1, instance, abandoned, "prepare")).reservation,
                 null,
             );
-            assert.equal((await reportRound("109403", 1, instance, gapRound1, "ended")).gapRemaining, 0);
-            assert.equal((await reportRound("109403", 1, instance, abandoned, "ended")).gapRemaining, 0);
+            assert.equal(
+                (await reportRound("109403", 1, instance, gapRound1, "ended")).gapRemaining,
+                0,
+            );
+            assert.equal(
+                (await reportRound("109403", 1, instance, abandoned, "ended")).gapRemaining,
+                0,
+            );
             const gapRound2 = crypto.randomUUID();
             assert.equal(
-                (await reportRound("109403", 1, instance, gapRound2, "started")).reservation?.orderId,
+                (await reportRound("109403", 1, instance, gapRound2, "started")).reservation
+                    ?.orderId,
                 second,
             );
         },
@@ -1157,7 +1191,14 @@ try {
                     .reservation;
                 assert.equal(reservation?.orderId, orderId);
                 assert(reservation);
-                await authorizeStart("109403", 1, instance, orderId, roundId, reservation.deliveryId);
+                await authorizeStart(
+                    "109403",
+                    1,
+                    instance,
+                    orderId,
+                    roundId,
+                    reservation.deliveryId,
+                );
                 await recordResult(
                     "109403",
                     1,
@@ -1191,8 +1232,8 @@ try {
             );
             const otherServer = await purchase("109404");
             assert.equal(
-                (await reportRound("109404", 2, instance, crypto.randomUUID(), "started")).reservation
-                    ?.orderId,
+                (await reportRound("109404", 2, instance, crypto.randomUUID(), "started"))
+                    .reservation?.orderId,
                 otherServer,
             );
             await finishGap();
@@ -1219,7 +1260,9 @@ try {
             );
             const roundId = crypto.randomUUID();
             const reservations = await Promise.all(
-                Array.from({ length: 8 }, () => reportRound("109403", 1, instance, roundId, "started")),
+                Array.from({ length: 8 }, () =>
+                    reportRound("109403", 1, instance, roundId, "started"),
+                ),
             );
             assert(reservations.every((r) => r.reservation?.orderId === different));
             const delivery = reservations[0]?.reservation;
@@ -1275,7 +1318,8 @@ try {
             );
             await finishGap();
             assert.equal(
-                (await reportRound("109403", 1, instance, crypto.randomUUID(), "started")).reservation,
+                (await reportRound("109403", 1, instance, crypto.randomUUID(), "started"))
+                    .reservation,
                 null,
             );
             assert.equal(
@@ -1373,7 +1417,8 @@ try {
             assert.equal(queue[0]?.status, "reserved");
             assert.equal(queue[3]?.repeatDeferral, "moved");
             assert.equal(
-                (await reportRound("109403", 1, instance, roundId, "prepare")).reservation?.deliveryId,
+                (await reportRound("109403", 1, instance, roundId, "prepare")).reservation
+                    ?.deliveryId,
                 reservation?.deliveryId,
             );
         },
@@ -1503,7 +1548,14 @@ try {
                 .reservation;
             assert(selected);
             assert.equal(selected.orderId, different);
-            await authorizeStart("109403", 1, replacement, different, newRound, selected.deliveryId);
+            await authorizeStart(
+                "109403",
+                1,
+                replacement,
+                different,
+                newRound,
+                selected.deliveryId,
+            );
             await recordResult(
                 "109403",
                 1,
@@ -1558,7 +1610,8 @@ try {
             );
             await assert.rejects(reconcileOrder(first, "staff", "retry", "   "));
             await reconcileOrder(first, "staff", "retry", "Verified not executed");
-            const retry = (await reportRound("109403", 1, instance, nextRound, "started")).reservation;
+            const retry = (await reportRound("109403", 1, instance, nextRound, "started"))
+                .reservation;
             assert.equal(retry?.orderId, first);
             await heartbeatServer("109403", 1, instance);
             assert.equal((await getPublicQueue(query)).items[0]?.status, "reserved");
@@ -1652,18 +1705,26 @@ try {
             assert.equal(publicQueue.items[0]?.eventName, "Synthetic Event");
             assert(!JSON.stringify(publicQueue).includes('"command"'));
             assert(!JSON.stringify(publicQueue).includes('"buyerId"'));
-            assert.equal((await getPublicQueue({ ...query, serverId: "109403" })).totalItemCount, 1);
+            assert.equal(
+                (await getPublicQueue({ ...query, serverId: "109403" })).totalItemCount,
+                1,
+            );
             assert.deepEqual(await getPublicQueue({ ...query, page: 99, serverId: "109403" }), {
                 items: [],
                 totalItemCount: 1,
             });
             assert.equal((await getAdminOrders({ ...query, page: 99 })).totalItemCount, 2);
-            assert.equal((await getAdminOrders({ ...query, serverId: "109403" })).items[0]?.id, first);
+            assert.equal(
+                (await getAdminOrders({ ...query, serverId: "109403" })).items[0]?.id,
+                first,
+            );
             assert.equal((await getAdminOrders(query)).items[0]?.command, "traitor");
             assert.equal((await getPublicServers()).length, 2);
             assert.equal((await getAdminServers())[0]?.pluginTokenId, 1);
             await updateAdminServer("109404", { enabled: true, pluginTokenId: 1 });
-            await assert.rejects(updateAdminServer("109403", { enabled: true, pluginTokenId: 999 }));
+            await assert.rejects(
+                updateAdminServer("109403", { enabled: true, pluginTokenId: 999 }),
+            );
             await heartbeatServer("109403", 1, instance);
             await updateAdminServer("109403", { enabled: true, pluginTokenId: 3 });
             assert.equal(
