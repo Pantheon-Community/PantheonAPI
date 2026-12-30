@@ -13,7 +13,7 @@ import {
 
 // A query double exercises service guards without connecting to any database.
 // It does not validate PostgreSQL syntax, constraints, or concurrent locking.
-test("paid event service regression guards", async () => {
+test.serial("paid event service regression guards", async () => {
     const instance = "11111111-1111-4111-8111-111111111111";
     const replacement = "22222222-2222-4222-8222-222222222222";
     const roundId = "33333333-3333-4333-8333-333333333333";
@@ -321,7 +321,7 @@ test("paid event service regression guards", async () => {
     );
 });
 
-test("only the three Beta server ids are accepted", async () => {
+test.serial("only the three Beta server ids are accepted", async () => {
     setPostgres({
         begin: (work: (sql: () => Promise<unknown[]>) => Promise<unknown>) => work(async () => []),
     } as unknown as SQL);
