@@ -79,7 +79,7 @@ export function eventComingSoon(command: string): boolean {
     if (command.trim().replace(/^\/+/, "").toLowerCase() === "walkingdead") return true;
     return (
         isSupportedEventCommand(command) &&
-        ["redlightgreenlight", "murderinthedark"].includes(
+        ["redlightgreenlight"].includes(
             validateEventCommand(command).split(" ")[0]!,
         )
     );
